@@ -54,4 +54,3 @@ Specify license (e.g., MIT) and any IP/ownership notes relevant to the non‑pro
 
 ## Use Case Documentation
 The detailed use case documentation for the system is available in the project Wiki.
-See: https://github.com/REPO/wiki/Use-case-documentation
