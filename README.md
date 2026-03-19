@@ -43,6 +43,9 @@ Open http://localhost:3000
 List data collected (names, emails), storage location, and retention policy. Never commit secrets; use environment variables and GitHub secrets.
 
 ## Known limitations
+
+## Issue #11
+This update was made by Tal through a branch and pull request workflow.
 Briefly list major limitations or missing features and any workarounds.
 
 ## Contacts
