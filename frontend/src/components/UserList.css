@@ -1,4 +1,4 @@
-.user-list-container {
+﻿.user-list-container {
   width: 100%;
   max-width: 800px;
   margin: 40px auto;
@@ -25,6 +25,7 @@
   font-size: 24px;
   color: var(--text-h);
   background: linear-gradient(135deg, var(--accent), #ff6b6b);
+  background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -143,4 +144,25 @@
   padding: 40px 20px;
   color: var(--text);
   font-style: italic;
+}
+
+/* Button added to open Screen 14: Volunteer Details. */
+.user-details-button {
+  border: 1px solid var(--accent-border);
+  border-radius: 999px;
+  padding: 8px 14px;
+  background: var(--accent-bg);
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Small hover effect for the Volunteer Details button. */
+.user-details-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
 }
