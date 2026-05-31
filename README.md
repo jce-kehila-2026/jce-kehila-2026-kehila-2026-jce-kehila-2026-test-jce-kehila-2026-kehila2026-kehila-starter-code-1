@@ -13,8 +13,11 @@ Briefly describe what the project does, who it serves, and the main value (1–2
 - Key deliverable for them: e.g., "Simple roster export and sign-up form."
 
 ## Team
-- Team lead — Name — email — GitHub  
-- Members — Name — role — GitHub  
+- Team lead — Shoval Baruch — shovalbaruch111@gmail.com — shovalbaruch11 - 213707805
+- Members — Lior Lifshits — team member — liorlf@post.jce.ac.il - lior97531 -209389469
+- Members — Tomy Cohen — team member — tomyco@post.jce.ac.il - Tomyco1 - 211375076
+- Members — Tal zada — team member — talzada444@gmail.com - Talzada444 - 206406324
+
 Include student IDs if required.
 
 ## Quick start (local)
@@ -49,3 +52,6 @@ Briefly list major limitations or missing features and any workarounds.
 
 ## License
 Specify license (e.g., MIT) and any IP/ownership notes relevant to the non‑profit.
+
+## Issue #11
+This update was made by Tal through a branch and pull request workflow.
