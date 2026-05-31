@@ -20,7 +20,6 @@ import EventManagement from './components/EventManagement/EventManagement';
 import EventDetails from './components/EventDetails/EventDetails';
 import Reports from './components/Reports/Reports';
 import VolunteerDetails from './components/VolunteerDetails/VolunteerDetails';
-
 // Route Guard Component
 const ProtectedRoute = ({ user, requiredRole, allowedRoles, children }) => {
   if (!user) {
@@ -186,6 +185,7 @@ function App() {
             </AuthenticatedLayout>
           </ProtectedRoute>
         } />
+        
 
         <Route path="/admin/volunteers" element={
           <ProtectedRoute user={user} requiredRole="admin">
