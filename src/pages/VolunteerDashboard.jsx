@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
-import Navbar from "../components/Navbar";
 import { getVolunteerAssignmentStats } from "../services/assignmentService";
 
 function VolunteerDashboard() {
@@ -42,7 +41,7 @@ function VolunteerDashboard() {
 
   return (
     <div>
-      <Navbar />
+    
 
       <main style={styles.page}>
         <section style={styles.panel}>

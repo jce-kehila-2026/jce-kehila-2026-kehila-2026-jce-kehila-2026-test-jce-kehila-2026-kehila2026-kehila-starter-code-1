@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
-import Navbar from "../components/Navbar";
 import { getCasesForUser, closeCase } from "../services/caseService";
 import { getAssignmentsByCaseIds, getAssignableUsers } from "../services/assignmentService";
 import { getUserById } from "../services/userService";
@@ -126,7 +125,7 @@ function MyCases() {
 
   return (
     <div>
-      <Navbar />
+    
 
       <main style={styles.page}>
         <section style={styles.panel}>

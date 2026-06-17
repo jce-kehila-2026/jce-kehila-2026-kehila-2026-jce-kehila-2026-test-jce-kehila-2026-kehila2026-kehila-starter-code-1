@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import Navbar from "../components/Navbar";
+
 import { useAuth } from "../contexts/AuthContext";
 import { registerUser } from "../services/authService";
 import {
@@ -260,7 +260,7 @@ function AdminUsers() {
 
   return (
     <div style={{ background: "#fffdf5", minHeight: "100vh" }}>
-      <Navbar />
+      {/* Navbar has been removed */}
       <main style={s.page}>
 
         {/* Header */}

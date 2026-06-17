@@ -13,6 +13,8 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import { USER_ROLES } from "./services/userSchema";
 import { getDashboardPathByRole } from "./utils/routes";
 import FeedbackPage from "./pages/FeedbackPage";
+import BackupPanel from "./components/BackupPanel";
+import Navbar from "./components/Navbar";
 
 function App() {
   const { userProfile, loading } = useAuth();
@@ -20,13 +22,16 @@ function App() {
   if (loading) {
     return (
       <div style={styles.loadingPage}>
-        <span style={styles.loadingText}>🐝 Loading...</span>
+        <span style={styles.loadingText}>Loading...</span>
       </div>
     );
   }
 
   return (
     <BrowserRouter>
+      {/* Navigation bar is rendered globally if the user is authenticated */}
+      {userProfile && <Navbar />}
+
       <Routes>
         <Route path="/" element={<Login />} />
 
@@ -120,6 +125,15 @@ function App() {
         <Route path="/feedback" element={<FeedbackPage />} />
 
         <Route
+          path="/backup"
+          element={
+            <ProtectedRoute allowedRoles={[USER_ROLES.ADMIN]}>
+              <BackupPanel />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
           path="*"
           element={
             userProfile ? (
@@ -141,10 +155,8 @@ const styles = {
     justifyContent: "center",
     alignItems: "center",
     fontFamily: "Arial, sans-serif",
-    background:
-      "linear-gradient(135deg, #fff7df 0%, #eef7f2 100%)",
+    background: "linear-gradient(135deg, #fff7df 0%, #eef7f2 100%)",
   },
-
   loadingText: {
     fontSize: "20px",
     color: "#173b2f",

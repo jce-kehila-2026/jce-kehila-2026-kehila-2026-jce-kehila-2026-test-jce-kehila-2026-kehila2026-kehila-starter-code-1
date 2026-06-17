@@ -1,10 +1,9 @@
-import Navbar from "../components/Navbar";
 import AssignedCasesMap from "../components/AssignedCasesMap";
 
 function CoordinatorDashboard() {
   return (
     <div>
-      <Navbar />
+      
       <div
         style={{
           maxWidth: "1100px",

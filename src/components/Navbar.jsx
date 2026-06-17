@@ -1,5 +1,4 @@
 import { NavLink, useNavigate } from "react-router-dom";
-
 import { logoutUser } from "../services/authService";
 import { useAuth } from "../contexts/AuthContext";
 import { USER_ROLES } from "../services/userSchema";
@@ -64,6 +63,13 @@ function Navbar() {
               Users
             </NavLink>
           </>
+        )}
+        
+        {/* رابط الـ Backup المضاف للأدمن فقط */}
+        {userProfile.role === USER_ROLES.ADMIN && (
+          <NavLink to="/backup" style={activeLink}>
+            Backup
+          </NavLink>
         )}
 
         <NavLink to="/my-cases" style={activeLink}>

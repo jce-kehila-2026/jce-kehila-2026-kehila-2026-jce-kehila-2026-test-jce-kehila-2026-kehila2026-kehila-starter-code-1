@@ -1,7 +1,6 @@
 ﻿import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import Navbar from "../components/Navbar";
 import AssignedCasesMap from "../components/AssignedCasesMap";
 import CoordinatorSendForm from "./CoordinatorSendForm";
 import { logoutUser } from "../services/authService";
@@ -58,7 +57,8 @@ function Dashboard() {
           });
         }
       } catch (err) {
-        console.error(err);
+        console.error("Error loading dashboard stats:", err);
+        setError("Failed to load dashboard data.");
       }
     };
 
@@ -73,12 +73,11 @@ function Dashboard() {
 
   return (
     <div>
-      <Navbar />
-
+      {/* Main dashboard content */}
       <main style={s.main}>
         {error && <div style={s.error}>{error}</div>}
 
-        {/* ✅ Stats */}
+        {/* Dashboard Statistics Cards */}
         <div style={s.cards}>
           <div style={s.card}>
             <div>Open Cases</div>
@@ -96,7 +95,7 @@ function Dashboard() {
           </div>
         </div>
 
-        {/* ✅ SEND FORM INLINE */}
+        {/* Form panel for Admin and Coordinators */}
         {(userProfile.role === USER_ROLES.ADMIN ||
           userProfile.role === USER_ROLES.COORDINATOR) && (
           <div style={s.panel}>
@@ -104,7 +103,7 @@ function Dashboard() {
           </div>
         )}
 
-        {/* ✅ MAP */}
+        {/* Cases Map Display */}
         <div style={{ marginTop: 30 }}>
           <AssignedCasesMap
             cases={allCases}

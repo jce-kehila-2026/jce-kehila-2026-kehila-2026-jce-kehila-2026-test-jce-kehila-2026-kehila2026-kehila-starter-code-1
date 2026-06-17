@@ -1,6 +1,5 @@
 import { recommendVolunteersForCase } from "../services/recommendationService";
 import { useEffect, useState } from "react";
-import Navbar from "../components/Navbar";
 import { useAuth } from "../contexts/AuthContext";
 import {
   getCasesForCoordinatorById,
@@ -409,7 +408,7 @@ function CoordinatorCases() {
 
   return (
     <div>
-      <Navbar />
+    
       <div style={{ maxWidth: "980px", margin: "40px auto", padding: "32px", background: "linear-gradient(180deg, #fffdf3 0%, #fff7e0 100%)", borderRadius: 28, boxShadow: "0 32px 90px rgba(0,0,0,0.08)" }}>
       <div style={{ marginBottom: "12px" }}>
         <h1 style={{ margin: "0 0 8px", color: "#f57c00", fontSize: "2.6rem" }}>
