@@ -1,0 +1,743 @@
+import { useState, useEffect } from 'react';
+import { useAuth } from '../context/auth-context';
+import { useNavigate, useLocation } from 'react-router-dom';
+import { EventCard } from '../components/events/event-card';
+
+import { collection, query, orderBy, onSnapshot } from 'firebase/firestore';
+import { db } from '../services/firebase/config'; 
+import { eventService } from '../services/interfaces/event-services'; 
+
+//importing styles
+import '../design/event-card.css';
+import '../design/event-page.css'; 
+
+import { getCenterIcon, getEventCenterName } from '../utils/centerIcons';
+import { getEventColor } from '../utils/centerColors';
+import { getEventLocation, getMapSearchUrl } from '../utils/mapLinks';
+import { buildEventShareUrl } from '../utils/eventShare';
+import { ShareMenu } from '../components/share/ShareMenu';
+import eventsDecoration from '../assets/images/city-view.png';
+import employmentLogo from '../assets/center-icons/taasuka-logo-color.png';
+
+const FILTER_CATEGORIES = ['הכל', 'יום קריירה', 'הכשרה', 'ירידת עבודה', 'סדנה'];
+
+export const EventsPage = () => {
+    const { currentUser, isGuest, userRole, isAdmin, isCoordinator } = useAuth(); 
+    const [activeFilter, setActiveFilter] = useState('הכל');
+    const [searchQuery, setSearchQuery] = useState('');
+    const [viewMode, setViewMode] = useState('cards');
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    // State to hold all events fetched from Firestore
+    const [realEvents, setRealEvents] = useState([]);
+    const [manuallySelectedEvent, setSelectedEventModal] = useState(null);
+
+    // Registration state
+    const [registeredEventIds, setRegisteredEventIds] = useState([]);
+    const [isRegistering, setIsRegistering] = useState(false);
+    const [bitPaymentDetails, setBitPaymentDetails] = useState(null); // Controls the Bit popup
+
+    const requestedEventId =
+        new URLSearchParams(location.search).get('eventId') ||
+        location.state?.openEventId;
+    const routeSelectedEvent = requestedEventId
+        ? realEvents.find(event => event.id === requestedEventId) || null
+        : null;
+    const selectedEvent = manuallySelectedEvent || routeSelectedEvent;
+
+    const closeSelectedEvent = () => {
+        setSelectedEventModal(null);
+
+        if (requestedEventId) {
+            navigate(location.pathname, { replace: true, state: null });
+        }
+    };
+
+    // Fetch registered event IDs for the current user (if employer)
+    useEffect(() => {
+        if (currentUser?.uid && userRole === 'employer') {
+            const fetchRegistrations = async () => {
+                try {
+                    const ids = await eventService.getUserRegisteredEventIds(currentUser.uid);
+                    setRegisteredEventIds(ids);
+                } catch (error) {
+                    console.error('Failed to load registered events:', error);
+                    setRegisteredEventIds([]);
+                }
+            };
+            fetchRegistrations();
+        }
+    }, [currentUser, userRole]);
+
+    useEffect(() => {
+        const eventsRef = collection(db, 'events');
+        const q = query(eventsRef, orderBy("date", "asc"));
+
+        const unsubscribe = onSnapshot(q, (snapshot) => {
+            const fetchedEvents = snapshot.docs.map(doc => ({
+                id: doc.id,
+                ...doc.data()
+            }));
+            setRealEvents(fetchedEvents);
+        });
+        return () => unsubscribe();
+    }, []);
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const activeEvents = [];
+    const pastEvents = [];
+
+    realEvents.forEach(event => {
+        // Skip deleted events entirely
+        if (event.status === 'deleted') return;
+
+        // Permissions Check
+        if (event.status === 'pending_approval') {
+            if (!isAdmin && event.createdBy !== currentUser?.uid) return;
+        } else if (event.status !== 'published') {
+            return;
+        }
+
+        const eventDateValue = event.date?.toDate ? event.date.toDate() : new Date(event.date);
+        if (eventDateValue < today) {
+            pastEvents.push(event);
+        } else {
+            activeEvents.push(event);
+        }
+    });
+
+    const filterFunction = (event) => {
+    const isPendingFilter = activeFilter === 'ממתינים לאישור';
+    if (isPendingFilter) {
+        return event.status === 'pending' && (event.title?.includes(searchQuery) || event.description?.includes(searchQuery));
+    }
+
+    if (getEventCenterName(event) === 'coordinators-only' && !isAdmin && userRole !== 'coordinator') return false;
+
+    // Hide pending events from all other tabs
+    if (event.status === 'pending') return false; 
+
+    const matchesFilter = activeFilter === 'הכל' || event.type === activeFilter;
+    const matchesSearch = event.title?.includes(searchQuery) || event.description?.includes(searchQuery);
+    return matchesFilter && matchesSearch;
+    };
+
+    const handleApproveEvent = async (eventId) => {
+        try {
+            await eventService.updateEvent(eventId, { status: 'published' });
+        } catch (error) {
+            console.error("Failed to approve:", error);
+            alert("שגיאה באישור האירוע.");
+        }
+    };
+
+    // THIS IS THE MISSING DELETE FUNCTION
+    const handleDeleteEvent = async (eventId) => {
+        if (window.confirm("האם אתה בטוח שברצונך למחוק אירוע זה?")) {
+            try {
+                await eventService.updateEvent(eventId, { status: 'deleted' });
+            } catch (error) {
+                console.error("Failed to delete event:", error);
+                alert("שגיאה במחיקת האירוע.");
+            }
+        }
+    };
+
+    const getCurrentEmployerUid = () => {
+        return currentUser?.uid || currentUser?.email || 'demo-employer-uid';
+    };
+
+    const buildRegistrationUserData = () => {
+        const uid = getCurrentEmployerUid();
+
+        if (currentUser?.isDemo) {
+            return {
+                uid,
+                employerName: currentUser.displayName || 'מעסיק הדגמה',
+                displayName: currentUser.displayName || 'מעסיק הדגמה',
+                email: currentUser.email || '',
+                phone: currentUser.phone || '050-1234567',
+                center: currentUser.center || 'מרכז הקריירה באוניברסיטה העברית',
+                companyName: currentUser.companyName || currentUser.organization || 'מעסיק הדגמה בע"מ'
+            };
+        }
+
+        return {
+            uid,
+            employerName:
+                currentUser?.displayName ||
+                currentUser?.profile?.fullName ||
+                currentUser?.fullName ||
+                'ללא שם',
+
+            displayName:
+                currentUser?.displayName ||
+                currentUser?.profile?.fullName ||
+                currentUser?.fullName ||
+                'ללא שם',
+
+            email: currentUser?.email || '',
+            phone: currentUser?.phone || currentUser?.phoneNumber || '',
+            center: currentUser?.center || currentUser?.profile?.center || '',
+            companyName:
+                currentUser?.companyName ||
+                currentUser?.organization ||
+                currentUser?.profile?.company ||
+                currentUser?.company ||
+                ''
+        };
+    };
+
+const handleRegisterClick = async (event) => {
+    if (!currentUser?.uid) {
+        alert('יש להתחבר לפני הרשמה לאירוע.');
+        return;
+    }
+
+    if (userRole !== 'employer') {
+        alert('רק משתמש מסוג מעסיק יכול להירשם לאירוע.');
+        return;
+    }
+
+    setIsRegistering(true);
+
+    try {
+        const employerProfile = await eventService.getEmployerRegistrationProfile(currentUser);
+
+        const result = await eventService.registerToEvent(
+            event.id,
+            employerProfile,
+            event.paymentMethod || 'none'
+        );
+
+        setRegisteredEventIds(prev => {
+            if (prev.includes(event.id)) return prev;
+            return [...prev, event.id];
+        });
+
+        setRealEvents(prevEvents =>
+            prevEvents.map(existingEvent => {
+                if (existingEvent.id !== event.id) return existingEvent;
+
+                const currentCount = parseInt(existingEvent.registeredCount, 10) || 0;
+
+                return {
+                    ...existingEvent,
+                    registeredCount: currentCount + 1,
+                    registeredUids: Array.from(new Set([
+                        ...(existingEvent.registeredUids || []),
+                        employerProfile.uid
+                    ]))
+                };
+            })
+        );
+
+        if (event.paymentMethod === 'link') {
+            window.open(event.paymentDetails, '_blank');
+            alert('נרשמת בהצלחה! הועברת לעמוד התשלום.');
+        } else if (event.paymentMethod === 'bit') {
+            setBitPaymentDetails(event.paymentDetails);
+        } else {
+            alert('נרשמת לאירוע בהצלחה!');
+        }
+
+        console.log('Signup completed:', result);
+        closeSelectedEvent();
+
+    } catch (error) {
+        console.error('Registration failed:', error);
+
+        if (error.message === 'EVENT_FULL') {
+            alert('מצטערים, האירוע כבר מלא.');
+        } else if (error.message === 'ALREADY_REGISTERED') {
+            alert('אתה כבר רשום לאירוע זה.');
+        } else if (error.message === 'EVENT_NOT_AVAILABLE') {
+            alert('האירוע אינו זמין להרשמה.');
+        } else if (error.message === 'USER_ID_MISSING') {
+            alert('חסרים פרטי משתמש להרשמה.');
+        } else if (error.code === 'permission-denied') {
+            alert('אין הרשאה לבצע הרשמה. יש לבדוק את הרשאות Firestore.');
+        } else {
+            alert(`שגיאה בהרשמה: ${error.message || 'אנא נסה שוב.'}`);
+        }
+    } finally {
+        setIsRegistering(false);
+    }
+};
+
+    // Filter to hide 'ממתינים לאישור' tab from guests or regular employers
+    const visibleFilters = FILTER_CATEGORIES.filter(cat => {
+        if (cat === 'ממתינים לאישור') return (isAdmin || userRole === 'coordinator');
+        return true;
+    });
+
+    const selectedCenterIcon = getCenterIcon(selectedEvent);
+    const selectedCenterName = getEventCenterName(selectedEvent);
+    const selectedLocation = getEventLocation(selectedEvent);
+    const selectedMapUrl = getMapSearchUrl(selectedEvent);
+    const selectedEventIsCurrentUserOwned = selectedEvent?.createdBy === currentUser?.uid;
+    const selectedCreatorName =
+        selectedEvent?.creatorName ||
+        selectedEvent?.coordinatorName ||
+        (selectedEventIsCurrentUserOwned
+            ? currentUser?.displayName || currentUser?.fullName || currentUser?.profile?.fullName
+            : '');
+    const selectedCreatorEmail =
+        selectedEvent?.creatorEmail ||
+        selectedEvent?.coordinatorEmail ||
+        (selectedEventIsCurrentUserOwned ? currentUser?.email : '');
+    const filteredActiveEvents = activeEvents.filter(filterFunction);
+    const filteredPastEvents = pastEvents.filter(filterFunction);
+    const featuredEvent = filteredActiveEvents[0] || null;
+    const secondaryActiveEvents = filteredActiveEvents.slice(1);
+
+    const renderCenterLogo = (event, className) => {
+        const icon = getCenterIcon(event);
+        const centerName = getEventCenterName(event);
+
+        return (
+            <div className={`${className} event-logo-container`} title={centerName || 'מרכז תעסוקה'}>
+                {icon ? (
+                    <img src={icon} alt={centerName || 'לוגו המרכז'} />
+                ) : (
+                    <svg viewBox="0 0 24 24" role="img" aria-label="סמל מרכז תעסוקה">
+                        <path d="M4 20h16M6 20V9l6-5 6 5v11M9 12h2v2H9zM13 12h2v2h-2zM9 16h2v2H9zM13 16h2v2h-2z" />
+                    </svg>
+                )}
+            </div>
+        );
+    };
+
+    const renderEventRows = (events, isExpired = false) => (
+        <div className="events-rows">
+            {events.map((event) => {
+                const eventDate = event.date?.toDate ? event.date.toDate() : new Date(event.date);
+                const locationText = getEventLocation(event);
+                const mapUrl = getMapSearchUrl(event);
+                const centerName = getEventCenterName(event);
+                const centerColor = getEventColor(event);
+
+                return (
+                    <article
+                        className={`event-row ${isExpired ? 'event-row-expired' : ''}`}
+                        style={{ '--event-center-color': centerColor }}
+                        key={event.id}
+                        tabIndex={0}
+                        role="button"
+                        onClick={() => setSelectedEventModal(event)}
+                        onKeyDown={(keyboardEvent) => {
+                            if (keyboardEvent.key === 'Enter' || keyboardEvent.key === ' ') {
+                                keyboardEvent.preventDefault();
+                                setSelectedEventModal(event);
+                            }
+                        }}
+                    >
+                        {renderCenterLogo(event, 'event-row-logo')}
+                        <div className="event-row-main">
+                            <h3>{event.title}</h3>
+                            <span>{event.type || 'אירוע'}</span>
+                        </div>
+                        <div className="event-row-meta standard-numbers">
+                            <strong>{Number.isNaN(eventDate.getTime()) ? 'טרם נקבע' : eventDate.toLocaleDateString('he-IL')}</strong>
+                            <span dir="ltr">{event.time || 'טרם נקבע'}</span>
+                        </div>
+                        <div className="event-row-meta">
+                            <strong>{centerName || 'מרכז תעסוקה'}</strong>
+                            {mapUrl ? (
+                                <a href={mapUrl} target="_blank" rel="noreferrer" onClick={(clickEvent) => clickEvent.stopPropagation()}>
+                                    {locationText}
+                                </a>
+                            ) : (
+                                <span>{locationText || 'מקוון'}</span>
+                            )}
+                        </div>
+                        <button type="button" className="event-row-action btn-primary pill-btn" onClick={() => setSelectedEventModal(event)}>
+                            לפרטים
+                        </button>
+                    </article>
+                );
+            })}
+        </div>
+    );
+
+    return (
+        <div className="events-page-wrapper" dir="rtl">
+            
+            <header className="events-page-heading">
+                <div className="events-heading-logo event-logo-container">
+                    <img src={employmentLogo} alt="רשות התעסוקה ירושלים" />
+                </div>
+                <div className="events-heading-copy">
+                    <h1>אירועים ופעילויות</h1>
+                    <p>ימי עיון, הכשרות ואירועי תעסוקה בירושלים</p>
+                </div>
+                <img className="events-heading-decoration" src={eventsDecoration} alt="" aria-hidden="true" />
+            </header>
+
+            <div className="events-toolbar">
+                <div className="search-container">
+                    <svg className="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input 
+                        type="text" placeholder="חיפוש אירועים..." className="search-input"
+                        value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                </div>
+
+                <div className="filter-pills">
+                    {visibleFilters.map(category => (
+                        <button 
+                            key={category} className={`filter-pill ${activeFilter === category ? 'active' : ''}`}
+                            onClick={() => setActiveFilter(category)}
+                        >
+                            {category}
+                        </button>
+                    ))}
+                    {/* NEW: Archive View Button (Manager Only) */}
+                    {isAdmin && (
+                        <button className="btn-secondary pill-btn" onClick={() => alert("תצוגת ארכיון תיבנה בקרוב.")}>
+                            📦 תצוגת ארכיון
+                        </button>
+                    )}
+                    {(userRole === 'coordinator' || userRole === 'admin') && (
+                        <button className="btn-primary pill-btn" style={{ marginRight: 'auto' }} onClick={() => navigate('/add-event')}>
+                            + הוסף אירוע
+                        </button>
+                    )}
+                </div>
+                <div className="events-view-toggle" role="group" aria-label="תצוגת האירועים המשניים">
+                    <button
+                        type="button"
+                        className={viewMode === 'cards' ? 'active' : ''}
+                        onClick={() => setViewMode('cards')}
+                        aria-label="תצוגת כרטיסים"
+                        aria-pressed={viewMode === 'cards'}
+                        title="כרטיסים"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <rect x="3" y="3" width="7" height="7" />
+                            <rect x="14" y="3" width="7" height="7" />
+                            <rect x="3" y="14" width="7" height="7" />
+                            <rect x="14" y="14" width="7" height="7" />
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
+                        className={viewMode === 'rows' ? 'active' : ''}
+                        onClick={() => setViewMode('rows')}
+                        aria-label="תצוגת שורות"
+                        aria-pressed={viewMode === 'rows'}
+                        title="שורות"
+                    >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <line x1="8" y1="6" x2="21" y2="6" />
+                            <line x1="8" y1="12" x2="21" y2="12" />
+                            <line x1="8" y1="18" x2="21" y2="18" />
+                            <rect x="3" y="4" width="2" height="2" />
+                            <rect x="3" y="10" width="2" height="2" />
+                            <rect x="3" y="16" width="2" height="2" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            {featuredEvent ? (
+                <main className="events-showcase">
+                    <aside className="featured-event-column" aria-label="האירוע הקרוב ביותר">
+                        <div className="featured-event-heading">
+                            <h2>האירוע הקרוב ביותר</h2>
+                        </div>
+                        <div className="featured-event-panel">
+                            <EventCard
+                                event={featuredEvent}
+                                index={0}
+                                isGuest={isGuest}
+                                isRegistered={registeredEventIds.includes(featuredEvent.id)}
+                                onOpenDetails={(event) => setSelectedEventModal(event)}
+                                onApprove={handleApproveEvent}
+                                onDelete={handleDeleteEvent}
+                            />
+                        </div>
+                    </aside>
+
+                    <section className="events-secondary-area" aria-label="אירועים נוספים">
+                        <div className="events-secondary-heading">
+                            <div>
+                                <h2>אירועים נוספים</h2>
+                                <p>{secondaryActiveEvents.length} אירועים קרובים</p>
+                            </div>
+                        </div>
+
+                        <div className="events-secondary-scroll">
+                            {secondaryActiveEvents.length > 0 ? (
+                                viewMode === 'cards' ? (
+                                    <div className="events-grid events-secondary-grid">
+                                        {secondaryActiveEvents.map((event, index) => (
+                                            <EventCard
+                                                key={event.id}
+                                                event={event}
+                                                index={index + 1}
+                                                isGuest={isGuest}
+                                                isRegistered={registeredEventIds.includes(event.id)}
+                                                onOpenDetails={(selectedEvent) => setSelectedEventModal(selectedEvent)}
+                                                onApprove={handleApproveEvent}
+                                                onDelete={handleDeleteEvent}
+                                            />
+                                        ))}
+                                    </div>
+                                ) : renderEventRows(secondaryActiveEvents)
+                            ) : (
+                                <div className="no-results-message no-secondary-events">
+                                    <p>אין אירועים קרובים נוספים.</p>
+                                </div>
+                            )}
+
+                            {(isAdmin || isCoordinator) && filteredPastEvents.length > 0 && (
+                                <div className="past-events-section">
+                                    <div className="section-divider">
+                                        <h2>אירועים שנגמרו</h2>
+                                        <hr/>
+                                    </div>
+                                    {viewMode === 'cards' ? (
+                                        <div className="events-grid events-secondary-grid events-grid-compact">
+                                            {filteredPastEvents.map((event, index) => (
+                                                <EventCard
+                                                    key={event.id}
+                                                    event={event}
+                                                    index={index}
+                                                    isGuest={isGuest}
+                                                    isExpired={true}
+                                                    onOpenDetails={(selectedEvent) => setSelectedEventModal(selectedEvent)}
+                                                    onApprove={handleApproveEvent}
+                                                    onDelete={handleDeleteEvent}
+                                                />
+                                            ))}
+                                        </div>
+                                    ) : renderEventRows(filteredPastEvents, true)}
+                                </div>
+                            )}
+                        </div>
+                    </section>
+                </main>
+            ) : (
+                <>
+                    <div className="no-results-message">
+                        <p>לא נמצאו אירועים קרובים.</p>
+                    </div>
+                    {(isAdmin || isCoordinator) && filteredPastEvents.length > 0 && (
+                        <section className="past-events-section past-events-standalone" aria-label="אירועים שנגמרו">
+                            <div className="section-divider">
+                                <h2>אירועים שנגמרו</h2>
+                                <hr/>
+                            </div>
+                            {viewMode === 'cards' ? (
+                                <div className="events-grid events-secondary-grid events-grid-compact">
+                                    {filteredPastEvents.map((event, index) => (
+                                        <EventCard
+                                            key={event.id}
+                                            event={event}
+                                            index={index}
+                                            isGuest={isGuest}
+                                            isExpired={true}
+                                            onOpenDetails={(selectedEvent) => setSelectedEventModal(selectedEvent)}
+                                            onApprove={handleApproveEvent}
+                                            onDelete={handleDeleteEvent}
+                                        />
+                                    ))}
+                                </div>
+                            ) : renderEventRows(filteredPastEvents, true)}
+                        </section>
+                    )}
+                </>
+            )}
+
+            {/* ===== FULLSCREEN EVENT MODAL ===== */}
+            {selectedEvent && (
+                <div className="event-modal-overlay" onClick={closeSelectedEvent}>
+                    <div className="full-event-modal-content" onClick={(e) => e.stopPropagation()}>
+                        <button className="event-modal-close" onClick={closeSelectedEvent}>✖</button>
+                        
+                        <div className="modal-header-banner">
+                            <div className="modal-header-content">
+                                <div className="modal-center-logo event-logo-container" title={selectedCenterName || 'מרכז תעסוקה'}>
+                                    {selectedCenterIcon ? (
+                                        <img src={selectedCenterIcon} alt={selectedCenterName || 'לוגו המרכז'} />
+                                    ) : (
+                                        <svg viewBox="0 0 24 24" role="img" aria-label="סמל מרכז תעסוקה">
+                                            <path d="M4 20h16M6 20V9l6-5 6 5v11M9 12h2v2H9zM13 12h2v2h-2zM9 16h2v2H9zM13 16h2v2h-2z" />
+                                        </svg>
+                                    )}
+                                </div>
+                                <h2>
+                                    <span className="event-card-type">{selectedEvent.type || 'אירוע'}</span>
+                                    <span className="event-title-separator" aria-hidden="true">|</span>
+                                    <span>{selectedEvent.title}</span>
+                                </h2>
+                                <ShareMenu
+                                    title={selectedEvent.title}
+                                    url={buildEventShareUrl(selectedEvent.id)}
+                                    ariaLabel={`שיתוף האירוע ${selectedEvent.title}`}
+                                    buttonClassName="modal-share-action"
+                                    buttonSx={{
+                                        flex: '0 0 auto',
+                                        color: 'var(--color-brand)',
+                                        border: '1px solid var(--color-brand)',
+                                        borderRadius: 'var(--radius-md)',
+                                        fontFamily: 'inherit',
+                                        whiteSpace: 'nowrap',
+                                    }}
+                                />
+                            </div>
+                        </div>
+                        
+                        <div className="modal-body-content">
+                            <div className="modal-info-grid">
+                                <div className="modal-info-item">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
+                                    <span className="standard-numbers">{new Date(selectedEvent.date?.toDate ? selectedEvent.date.toDate() : selectedEvent.date).toLocaleDateString('he-IL')}</span>
+                                </div>
+                                <div className="modal-info-item">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                                    <span className="standard-numbers" dir="ltr">{selectedEvent.time || 'טרם נקבע'}</span>
+                                </div>
+                                <div className="modal-info-item">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></svg>
+                                    {selectedMapUrl ? (
+                                        <a className="event-address-link" href={selectedMapUrl} target="_blank" rel="noreferrer">
+                                            {selectedLocation}
+                                        </a>
+                                    ) : (
+                                        <span>{selectedLocation || 'מקוון'}</span>
+                                    )}
+                                </div>
+                                <div className="modal-info-item">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                                    {(!selectedEvent.capacity || selectedEvent.capacity === 'ללא הגבלה') ? (
+                                        <span>ללא הגבלה</span>
+                                    ) : (
+                                        <><span className="standard-numbers">{selectedEvent.capacity}</span> מקומות</>
+                                    )}
+                                </div>
+                            </div>
+                            
+                            <hr className="modal-divider"/>
+                            
+                            <div className="modal-description">
+                                <h3>על האירוע</h3>
+                                <p>{selectedEvent.description}</p>
+                            </div>
+
+                            <hr className="modal-divider"/>
+
+                            <div className="modal-contact-grid">
+                                <div>
+                                    <h4>אחראי/ת האירוע</h4>
+                                    {selectedCreatorName && (
+                                        <p>{selectedCreatorName}</p>
+                                    )}
+                                    {selectedEvent.coordinatorPhone && (
+                                        <p className="standard-numbers" dir="ltr" style={{textAlign: 'right'}}>{selectedEvent.coordinatorPhone}</p>
+                                    )}
+                                    {selectedCreatorEmail && (
+                                        <p>
+                                            <a className="event-creator-email" href={`mailto:${selectedCreatorEmail}`}>
+                                                {selectedCreatorEmail}
+                                            </a>
+                                        </p>
+                                    )}
+                                </div>
+                                
+                                {selectedEvent.isAccessible && (
+                                    <div>
+                                        <h4>פרטי נגישות</h4>
+                                        <p>איש קשר: {selectedEvent.accessibilityContactName}</p>
+                                        <p className="standard-numbers" dir="ltr" style={{textAlign: 'right'}}>{selectedEvent.accessibilityContactPhone}</p>
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Payment Section */}
+                            {selectedEvent.paymentMethod && selectedEvent.paymentMethod !== 'none' && (
+                                <div className="modal-payment-section">
+                                    <h4>פרטי תשלום והרשמה</h4>
+                                    <p><strong>מחיר:</strong> <span className="standard-numbers">{selectedEvent.price}</span> ₪</p>
+                                    {selectedEvent.discountDetails && <p><strong>הנחות:</strong> {selectedEvent.discountDetails}</p>}
+                                    <p>
+                                        <strong>כיצד לשלם:</strong>{' '}
+                                        {selectedEvent.paymentMethod === 'link' && <a href={selectedEvent.paymentDetails} target="_blank" rel="noreferrer">לחץ כאן למעבר לתשלום</a>}
+                                        {selectedEvent.paymentMethod === 'bit' && <span className="standard-numbers" dir="ltr">{selectedEvent.paymentDetails}</span>}
+                                        {selectedEvent.paymentMethod === 'other' && <span>{selectedEvent.paymentDetails}</span>}
+                                    </p>
+                                </div>
+                            )}
+
+                        </div>
+
+                        <div className="modal-footer">
+                            <button className="btn-cancel pill-btn" onClick={closeSelectedEvent}>סגירה</button>
+                            {/* --- DYNAMIC REGISTRATION BUTTON --- */}
+                            {!isGuest && !selectedEvent.isExpired && userRole === 'employer' && (
+                                (() => {
+                                    const isRegistered = registeredEventIds.includes(selectedEvent.id);
+                                    // Parse to integers just to be safe
+                                    const isUnlimited = !selectedEvent.capacity || selectedEvent.capacity === 'ללא הגבלה';
+                                    const capacity = parseInt(selectedEvent.capacity) || 0;
+                                    const registeredCount = parseInt(selectedEvent.registeredCount) || 0;
+                                    const isFull = !isUnlimited && (registeredCount >= capacity);
+
+                                    if (isRegistered) {
+                                        return <button className="btn-primary pill-btn" style={{ backgroundColor: '#10b981', border: 'none', cursor: 'default' }} disabled>רשום לאירוע ✓</button>;
+                                    }
+                                    if (isFull) {
+                                        return <button className="btn-primary pill-btn" style={{ backgroundColor: '#94a3b8', border: 'none', cursor: 'not-allowed' }} disabled>האירוע מלא</button>;
+                                    }
+                                    return (
+                                        <button 
+                                            className="btn-primary pill-btn" 
+                                            onClick={() => handleRegisterClick(selectedEvent)}
+                                            disabled={isRegistering}
+                                        >
+                                            {isRegistering ? 'רושם...' : 'הרשמה לאירוע'}
+                                        </button>
+                                    );
+                                })()
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ===== BIT PAYMENT MODAL ===== */}
+            {bitPaymentDetails && (
+                <div className="validation-dialog-overlay" onClick={() => setBitPaymentDetails(null)}>
+                    <div className="validation-dialog-box" onClick={(e) => e.stopPropagation()} style={{ textAlign: 'center', padding: '32px' }}>
+                        <h3 style={{ color: '#003b8b', marginBottom: '8px' }}>תשלום באמצעות Bit</h3>
+                        <p style={{ marginBottom: '24px', color: '#64748b' }}>נרשמת לאירוע בהצלחה! להשלמת התהליך, אנא העבר את התשלום למספר הבא:</p>
+                        
+                        <div style={{ background: '#f8fafc', padding: '16px', borderRadius: '8px', fontSize: '24px', fontWeight: 'bold', letterSpacing: '2px', color: '#0f172a', marginBottom: '24px' }}>
+                            <span className="standard-numbers" dir="ltr">{bitPaymentDetails}</span>
+                        </div>
+
+                        {/* Deep link to open the Bit app on mobile */}
+                        <a 
+                            href={`https://bitpay.co.il/app/`} 
+                            target="_blank" rel="noreferrer"
+                            style={{ display: 'block', background: '#00e6aa', color: 'white', padding: '12px', borderRadius: '99px', textDecoration: 'none', fontWeight: 'bold', marginBottom: '12px' }}
+                        >
+                            פתיחת אפליקציית Bit
+                        </a>
+
+                        <button className="btn-cancel pill-btn" onClick={() => setBitPaymentDetails(null)}>סגור</button>
+                    </div>
+                </div>
+            )}
+
+        </div>
+    );
+};
+export default EventsPage;
