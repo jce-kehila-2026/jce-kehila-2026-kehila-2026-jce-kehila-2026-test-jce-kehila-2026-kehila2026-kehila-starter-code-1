@@ -1,21 +1,23 @@
 # Project Title
-One-line description (e.g., "Volunteer scheduling app for [Non‑Profit Name]")
+information system for managing the participants of the Free Spirit Association.
 
 ## Contents
-- [Overview](#overview) • [Non‑Profit](#non-profit) • [Team](#team) • [Quick start](#quick-start) • [Handover](#handover) • [Privacy](#privacy) • [Contacts](#contacts)
+- [Overview](#overview) • [Non‑Profit](#non-profit) • [Team](#team) • [Quick start](#quick-start) •[Demo/Deployment](#Demo/Deployment) • [Handover](#handover) • [Privacy](#privacy) •[Known-limitations](#Known-limitations) •[Contacts](#Contacts) • [License](#License) 
 
 ## Overview
-Briefly describe what the project does, who it serves, and the main value (1–2 sentences).
+The project is the development of an information system for managing participants of the Free Spirit Association, which centralizes data, documents, meetings and reminders, with an interface for a calendar and email.
+The system will serve the association's managers and enable operational efficiency, improved monitoring of participants while ensuring a high-quality and professional treatment continuum for each participant in the association.
 
 ## Non‑Profit
-- Organization: [Non‑Profit Name]  
-- Primary stakeholder(s): Name — role — email  
-- Key deliverable for them: e.g., "Simple roster export and sign-up form."
+- Organization: Free Spirit  
+- Primary stakeholder(s): Rami and Zachi - administrators. 
+- Key deliverable for them:Information System for Managing the Participants of the Free Spirit Association.
 
 ## Team
-- Team lead — Name — email — GitHub  
-- Members — Name — role — GitHub  
-Include student IDs if required.
+- Team lead — 332283472 - Leeba Yaffe — Leebaf1234@gmail.com. 
+- Members - 322278755 - Noa Sherf — noalela4@gmail.com.
+          - 207192915 - Dvir Hadad - Dvirhadad61@gmail.com.
+          - 212889331 - Daniel Ohana - danielohana47@gmail.com.
 
 ## Quick start (local)
 1. git clone https://github.com/<org>/<repo>.git
@@ -43,9 +45,9 @@ List data collected (names, emails), storage location, and retention policy. Nev
 Briefly list major limitations or missing features and any workarounds.
 
 ## Contacts
-- Project lead: Name — email  
-- Non‑profit contact: Name — email  
-- Instructor / TA: Name — email
+- Project lead: Leeba Yaffe — leebaf1234@gmail.com
+- Non‑profit contact: Rami and Tzachi 
+- Instructor / TA: Elidaat and Noa
 
 ## License
 Specify license (e.g., MIT) and any IP/ownership notes relevant to the non‑profit.
