@@ -1,0 +1,201 @@
+/* Centers the login form on the page. */
+.page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(circle at top left, rgba(205, 224, 201, 0.68), transparent 34%),
+    radial-gradient(circle at bottom right, rgba(44, 105, 117, 0.34), transparent 38%),
+    linear-gradient(135deg, rgba(247, 250, 245, 0.86), rgba(238, 245, 247, 0.74)),
+    url("/images/free-spirit-login.jpg") center / cover no-repeat;
+}
+
+/* Styles the main login form container. */
+.form {
+  width: 100%;
+  max-width: 420px;
+  padding: 32px;
+  background: rgba(255, 253, 248, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  border-radius: 28px;
+  box-shadow: 0 24px 60px rgba(21, 56, 62, 0.22);
+  backdrop-filter: blur(14px);
+}
+
+/* Groups the title and subtitle. */
+.header {
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+/* Styles the main form title. */
+.title {
+  margin: 0;
+  color: #15383e;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Styles the supporting text below the title. */
+.subtitle {
+  margin: 8px 0 0;
+  color: #5c7478;
+  font-size: 15px;
+}
+
+/* Adds spacing between form fields. */
+.field {
+  margin-bottom: 18px;
+}
+
+/* Styles each input label. */
+.label {
+  display: block;
+  margin-bottom: 8px;
+  color: #31585f;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Styles the text inputs. */
+.input {
+  width: 100%;
+  padding: 12px 14px;
+  color: #173a40;
+  background: #ffffff;
+  border: 1px solid #d7e3d5;
+  border-radius: 16px;
+  font-size: 15px;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* Sets a softer placeholder color. */
+.input::placeholder {
+  color: #8ba0a3;
+}
+
+/* Highlights the active input field. */
+.input:focus {
+  border-color: #6bb2a0;
+  box-shadow: 0 0 0 4px rgba(107, 178, 160, 0.18);
+}
+
+/* Styles validation error messages. */
+.error {
+  margin: 6px 0 0;
+  color: #dc2626;
+  font-size: 13px;
+}
+
+/* Styles Firebase authentication errors. */
+.authError {
+  margin: 0 0 16px;
+  color: #dc2626;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Styles the submit button. */
+.button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 12px 16px;
+  color: #ffffff;
+  background: #245c66;
+  border: 0;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+/* Shows a visual response when hovering over the button. */
+.button:hover {
+  background: #173a40;
+  transform: translateY(-1px);
+}
+
+/* Keeps the button stable while it is clicked. */
+.button:active {
+  transform: translateY(0);
+}
+
+/* Styles the divider between login methods. */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0;
+}
+
+/* Styles the divider horizontal lines. */
+.dividerLine {
+  flex: 1;
+  height: 1px;
+  background: #d7e3d5;
+}
+
+/* Styles the divider label text. */
+.dividerText {
+  color: #6a8589;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Styles the Google login button. */
+.googleButton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  color: #31585f;
+  background: #ffffff;
+  border: 1px solid #d7e3d5;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+/* Shows a visual response when hovering over the Google button. */
+.googleButton:hover {
+  background: #eef4ec;
+  border-color: #b9cfca;
+  transform: translateY(-1px);
+}
+
+/* Shows the disabled state during an active login request. */
+.button:disabled,
+.googleButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+  transform: none;
+}
+
+@media (max-width: 820px) {
+  .page {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .form {
+    padding: 26px 22px;
+  }
+}
